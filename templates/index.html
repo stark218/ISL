@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Realtime ISL Recognition</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            background: #001f3f;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #video {
+            border: 3px solid #00bfff;
+            border-radius: 10px;
+            width: 400px;
+            height: 300px;
+        }
+
+        .output-box {
+            margin-top: 20px;
+            padding: 20px;
+            border: 2px solid #00bfff;
+            border-radius: 10px;
+            width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+            background: #002b55;
+        }
+
+        .pred {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #00ffea;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: red;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            color: white;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Realtime ISL Recognition</h1>
+<h3>Using Browser Webcam + Flask Model</h3>
+
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas" width="400" height="300" style="display:none;"></canvas>
+
+<div class="output-box">
+    <div class="pred" id="prediction">-</div>
+    <div class="pred" id="confidence">-</div>
+</div>
+
+<button onclick="resetOutput()">Reset</button>
+
+<script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => video.srcObject = stream);
+
+    function resetOutput() {
+        document.getElementById("prediction").innerText = "-";
+        document.getElementById("confidence").innerText = "-";
+    }
+
+    async function sendFrame() {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        let imageData = canvas.toDataURL("image/jpeg");
+
+        let res = await fetch("/predict", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({image: imageData})
+        });
+
+        let out = await res.json();
+        document.getElementById("prediction").innerText =
+            out.text ? out.text : "-";
+
+        document.getElementById("confidence").innerText =
+            out.text ? (out.confidence * 100).toFixed(1) + "%" : "-";
+
+        setTimeout(sendFrame, 200);
+    }
+
+    sendFrame();
+</script>
+
+</body>
+</html>
